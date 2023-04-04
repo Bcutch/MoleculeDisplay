@@ -22,12 +22,38 @@ $(document).ready(
           )
         }
       )
+      $("#rem").click(
+        function()
+        {
+          $.post("/element_rem",
+            {
+              eRem: $("#eRem").val()
+            },
+            function( data, status ) {
+              alert( "Data: " + data + "\nStatus: " + status );
+            }
+          )
+        }
+      )
       $("#tester").click(
         function()
         {
           $.post("/test",
             {
-              data: 'some data'
+              data: 'hi'
+            },
+            function( data, status ) {
+              alert( "Data: " + data + "\nStatus: " + status );
+            }
+          )
+        }
+      )
+      $("#temp").click(
+        function()
+        {
+          $.post("/temp",
+            {
+              data: 'hi'
             },
             function( data, status ) {
               alert( "Data: " + data + "\nStatus: " + status );

@@ -74,6 +74,12 @@ class Database():
         self.conn.execute("""INSERT
                              INTO   %s %s
                              VALUES    %s;""" % (table, table_col[table], values))
+        
+    def rem_element(self, code):
+        self.conn.execute("""DELETE
+                             FROM   Elements
+                             WHERE  ELEMENT_CODE = '%s';""" % (code))
+    
 
     def add_atom(self, molname, atom):
         mol_id = self.conn.execute("""SELECT MOLECULE_ID
@@ -154,6 +160,18 @@ class Database():
             #print(bond_table[i][5], bond_table[i][6], bond_table[i][7])
             
         return mol
+    
+    def get_mol(self):
+        radius_table = self.conn.execute("""SELECT MOLECULE_ID, NAME
+                                            FROM Molecules;""").fetchall()
+        
+        rad_dict = {}
+        
+        for i in range(len(radius_table)):
+            rad_dict.update({radius_table[i][0]: radius_table[i][1]})
+        
+        #print(rad_dict)
+        return rad_dict
             
     def radius(self):
         radius_table = self.conn.execute("""SELECT ELEMENT_CODE, RADIUS
@@ -205,7 +223,7 @@ if __name__ == "__main__":
     
     db.create_tables()
     
-    fp = open( 'water-3D-structure-CT1000292221.sdf' )
+    fp = open( 'water3D-structure-CT1000292221.sdf' )
     db.add_molecule( 'Water', fp )
     
     fp = open( 'caffeine-3D-structure-CT1001987571.sdf' )
