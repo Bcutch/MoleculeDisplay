@@ -1,0 +1,9 @@
+#home {
+    text-align: center;
+    padding-top: 200px;
+}
+#home_options {
+    list-style-type: none;
+    font-size:50px;
+    line-height: 90px;
+}
