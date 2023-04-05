@@ -2,6 +2,7 @@ $(document).ready(
     
     function()
     {
+      let stuff = ""
   
       $("#add").click(
         function()
@@ -15,9 +16,14 @@ $(document).ready(
               eCol2: $("#eCol2").val(),	
               eCol3: $("#eCol3").val(),	
               eRad: $("#eRad").val()
-            },
+            }
+          ).done(
             function( data, status ) {
               alert( "Data: " + data + "\nStatus: " + status );
+            }
+          ).fail(
+            function(data, status) {
+              alert("Error: Element code or name already exists in database.\nStatus: " + status );
             }
           )
         }
@@ -28,9 +34,43 @@ $(document).ready(
           $.post("/element_rem",
             {
               eRem: $("#eRem").val()
-            },
+            }
+          ).done(
             function( data, status ) {
               alert( "Data: " + data + "\nStatus: " + status );
+            }
+          ).fail(
+            function(data, status) {
+              alert("Error: Element doesn't exist.\nStatus: " + status );
+            }
+          )
+        }
+      )
+      $('#fform').done(
+        function( data, status ) {
+          alert( "Upload successful.\nStatus: " + status );
+        }
+      ).fail(
+        function(data, status) {
+          alert("File isn't .sdf or name already exists.\nStatus: " + status );
+        }
+      )
+      $("#rotate").click(
+        function()
+        {
+          $.post("/rotate",
+            {
+              mol: $("#mol").val(),
+              xyz_select: $("#xyz_select").val(),
+              deg: $("#deg").val()
+            }
+          ).done(
+            function(data) {
+              $('#svg_box').html(data)
+            }
+          ).fail(
+            function() {
+              alert('Incorrect molecule name')
             }
           )
         }

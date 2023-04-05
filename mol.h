@@ -54,4 +54,9 @@ void mol_xform( molecule *molecule, xform_matrix matrix );
 
 void compute_coords( bond *bond );
 
+typedef struct mx_wrapper
+{
+  xform_matrix xform_matrix;
+} mx_wrapper;
+
 #endif

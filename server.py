@@ -3,6 +3,7 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 import sys
 import urllib
 import sqlite3
+import molecule
 import MolDisplay
 import molsql
 import io
@@ -69,20 +70,40 @@ class MyHandler( BaseHTTPRequestHandler ):
             body = self.rfile.read(content_length)
 
             post_data = urllib.parse.parse_qs( body.decode( 'utf-8' ) )
+            
+            good = 1
+            
+            temp = db.element_name()
+            val = list(temp.values())
+            
+            if post_data['eCode'][0] in temp:
+                good = 0
+                
+            for i in range(len(temp)):
+                if val[i] == post_data['eName'][0]:
+                    good = 2
+            
+            if good == 1:
+                db['Elements'] = (int(post_data['eNum'][0]), post_data['eCode'][0],
+                                post_data['eName'][0], post_data['eCol1'][0],
+                                post_data['eCol2'][0], post_data['eCol3'][0],
+                                float(post_data['eRad'][0]))
 
-            db['Elements'] = (int(post_data['eNum'][0]), post_data['eCode'][0],
-                              post_data['eName'][0], post_data['eCol1'][0],
-                              post_data['eCol2'][0], post_data['eCol3'][0],
-                              float(post_data['eRad'][0]))
+                message = "Element Added"
 
-            message = "Element Added"
+                self.send_response( 200 )
+                self.send_header( "Content-type", "text/plain" )
+                self.send_header( "Content-length", len(message) )
+                self.end_headers()
 
-            self.send_response( 200 )
-            self.send_header( "Content-type", "text/plain" )
-            self.send_header( "Content-length", len(message) )
-            self.end_headers()
-
-            self.wfile.write( bytes( message, "utf-8" ) )
+                self.wfile.write( bytes( message, "utf-8" ) )
+            
+            else:
+                self.send_response( 404 )
+                self.send_header( "Content-type", "text/plain" )
+                self.send_header( "Content-length", len("Element already exists.") )
+                self.end_headers()
+                self.wfile.write( bytes( "Element already exists.", "utf-8" ) )
 
         elif self.path == "/element_rem":
             content_length = int(self.headers['Content-Length'])
@@ -90,21 +111,33 @@ class MyHandler( BaseHTTPRequestHandler ):
 
             post_data = urllib.parse.parse_qs( body.decode( 'utf-8' ) )
 
-            db.rem_element(post_data['eRem'][0])
+            good = 0
+            temp = db.element_name()
 
-            message = "Element Removed"
+            if post_data['eRem'][0] in temp:
+                good = 1
+                
+            if good == 1:
+                db.rem_element(post_data['eRem'][0])
 
-            self.send_response( 200 )
-            self.send_header( "Content-type", "text/plain" )
-            self.send_header( "Content-length", len(message) )
-            self.end_headers()
+                message = "Element Removed"
 
-            self.wfile.write( bytes( message, "utf-8" ) )
+                self.send_response( 200 )
+                self.send_header( "Content-type", "text/plain" )
+                self.send_header( "Content-length", len(message) )
+                self.end_headers()
+
+                self.wfile.write( bytes( message, "utf-8" ) )
+                
+            else:
+                self.send_response( 404 )
+                self.send_header( "Content-type", "text/plain" )
+                self.send_header( "Content-length", len("Element doesn't exist.") )
+                self.end_headers()
+                self.wfile.write( bytes( "Element doesn't exist.", "utf-8" ) )
 
         elif self.path == "/upload":
 
-            molecule = MolDisplay.Molecule();
-            
             content_length = int(self.headers['Content-Length'])
             string = self.rfile.read(content_length).decode('ascii')
                 
@@ -123,26 +156,53 @@ class MyHandler( BaseHTTPRequestHandler ):
             
             name_find = name_find.strip()
             
-            fd.readline()
-            fd.readline()
-            fd.readline()
-            fd.readline()
+            good = 1
+            temp = db.get_mol()
+            val = list(temp.values())
+            
+            for i in range(len(temp)):
+                if val[i] == name_find:
+                    good = 0
+                    
+            if good == 1:
+            
+                fd.readline()
+                fd.readline()
+                fd.readline()
+                fd.readline()
 
-            db.add_molecule(name_find, fd)
+                db.add_molecule(name_find, fd)
 
-            self.send_response( 200 )
-            self.send_header( "Content-type", "text/html" )
+                mol = db.load_mol(name_find)
+                elements = db.element_name()
+            
+                for i in range(mol.atom_no):
+                    ele = mol.get_atom(i).element
+                    if ele in elements:
+                        ele = ' '
+                    else:
+                        db['Elements'] = (len(elements), ele, ele, "FF00FF", "0505000", "0202000", 40)
+                        elements = db.element_name()
 
-            fp = open('upload.html')
-            page = fp.read()
-            fp.close()
+                self.send_response( 200 )
+                self.send_header( "Content-type", "text/html" )
 
-            # create and send headers
-            self.send_header( "Content-length", len(page) )
-            self.end_headers()
+                fp = open('upload.html')
+                page = fp.read()
+                fp.close()
 
-            # send the contents
-            self.wfile.write( bytes( page, "utf-8" ) )
+                self.send_header( "Content-length", len(page) )
+                self.end_headers()
+
+                self.wfile.write( bytes( page, "utf-8" ) )
+            else:
+                self.send_response( 404 )
+                self.send_header( "Content-type", "text/html" )
+
+                self.send_header( "Content-length", len(err_page) )
+                self.end_headers()
+
+                self.wfile.write( bytes( err_page, "utf-8" ) )
             
         elif self.path == "/select":
 
@@ -166,7 +226,52 @@ class MyHandler( BaseHTTPRequestHandler ):
             self.end_headers()
 
             self.wfile.write( bytes( page, "utf-8" ) )
+            
+        elif self.path == "/rotate":
+            
+            content_length = int(self.headers['Content-Length'])
+            string = self.rfile.read(content_length).decode('ascii')
+                
+            string_arr = string.split("&")
+            
+            molname = string_arr[0][4:].strip()
+            xyz = string_arr[1][11:].strip()
+            deg = string_arr[2][4:].strip()
+            
+            MolDisplay.radius = db.radius()
+            MolDisplay.element_name = db.element_name()
+            MolDisplay.header += db.radial_gradients()
+            
+            temp = db.get_mol()
+            
+            good = 0
+            
+            for i in range(len(temp)):
+                if temp[i] == molname:
+                    good = 1
+            
+            if good == 1:
+                mol = db.load_mol(molname)
+            
+                if xyz == 'X':
+                    mx = molecule.mx_wrapper(int(deg),0,0)
+                elif xyz == 'Y':
+                    mx = molecule.mx_wrapper(0,int(deg),0)
+                elif xyz == 'Z':
+                    mx = molecule.mx_wrapper(0,0,int(deg))
+                
+                mol.xform( mx.xform_matrix )
+            
+                self.send_response( 200 )
+                self.send_header( "Content-type", "text/html" )
+                self.send_header( "Content-length", len(mol.svg()) )
+                self.end_headers()
 
+                self.wfile.write( bytes( mol.svg(), "utf-8" ) )
+            else:
+                self.send_response( 404 )
+                self.end_headers()
+                self.wfile.write( bytes( "Incorrect molecule name", "utf-8" ) )
 
         elif self.path == "/test":
             dict = db.element_name()
@@ -197,6 +302,19 @@ class MyHandler( BaseHTTPRequestHandler ):
 
             self.wfile.write( bytes( message, "utf-8" ) )
 
+err_page="""<html>
+    <head>
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.3/jquery.min.js"> </script>
+        <script src="script.js" /></script>
+        <link rel="stylesheet" type="text/css" href="style.css" />
+        <title> Molecule Display </title>
+    </head>
+    <body>
+        <p>File isn't .sdf or name already exists.></p>
+        <p><a href="upload.html">back</a></p>
+    </body>
+</html>
+"""
 
 home_page = """<html>
     <head>
@@ -242,6 +360,19 @@ select_page1 = """<html>
             """
             
 select_page2 = """</div>
+        <p>
+            Molecule Name:
+            <input type="text" id="mol"/>
+            X,Y,OR Z:
+            <select id="xyz_select" name="xyz_select">
+                <option value="X">X</option>
+                <option value="Y">Y</option>
+                <option value="Z">Z</option>
+            </select>
+            Deg to rotate:
+            <input type="number" id="deg"/>
+            <button id="rotate">Rotate</button>
+        </p>
     </body>
 </html>"""
 
