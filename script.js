@@ -3,7 +3,27 @@ $(document).ready(
     function()
     {
       let stuff = ""
-  
+      
+      $("#rotate").click(
+        function()
+        {
+          $.post("/rotate",
+            {
+              mol: $("#mol").val(),
+              xyz_select: $("#xyz_select").val(),
+              deg: $("#deg").val()
+            }
+          ).done(
+            function(data) {
+              $('#svg_box').html(data)
+            }
+          ).fail(
+            function() {
+              alert('Incorrect molecule name')
+            }
+          )
+        }
+      )
       $("#add").click(
         function()
         {
@@ -55,26 +75,7 @@ $(document).ready(
           alert("File isn't .sdf or name already exists.\nStatus: " + status );
         }
       )
-      $("#rotate").click(
-        function()
-        {
-          $.post("/rotate",
-            {
-              mol: $("#mol").val(),
-              xyz_select: $("#xyz_select").val(),
-              deg: $("#deg").val()
-            }
-          ).done(
-            function(data) {
-              $('#svg_box').html(data)
-            }
-          ).fail(
-            function() {
-              alert('Incorrect molecule name')
-            }
-          )
-        }
-      )
+      
       $("#tester").click(
         function()
         {
